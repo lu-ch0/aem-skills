@@ -219,7 +219,7 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/{co
 ### JS at Body End
 
 ```html
-<sly data-sly-call="${clientlib.js @ categories='[project].components.componentname'}"/>
+<sly data-sly-call="${clientlib.js @ categories='[project].components.componentname', defer=true}"/>
 ```
 
 ## Resource Inclusion
@@ -244,8 +244,8 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/{co
 
 Choose the right approach based on your use case:
 
-| Approach | When to Use |
-| --- | --- |
+| Approach                                                | When to Use |
+|---------------------------------------------------------| --- |
 | Embed Core Image component (recommended, ~90% of cases) | Component needs an author-managed image with cropping, responsive renditions, lazy loading, and alt text. Use data-sly-resource to embed core/wcm/components/image/v3/image. |
 | Model delegation | Extending a Core Component that already has image support (e.g., Teaser, Card). The image capability comes free via the parent component — no extra work needed. |
 | Pathfield + manual <img> | Only a DAM path is needed without cropping or renditions (e.g., background images, decorative references). |
@@ -469,26 +469,26 @@ Then output normally in HTL — the model returns the already-translated string:
                         <sly data-sly-test="${tile.imageReference}">
                             <div class="cmp-tileslist__tile-image">
                                 <img src="${tile.imageReference}"
-                                     alt="${tile.tileTitle @ context='attribute'}"
+                                     alt="${tile.title @ context='attribute'}"
                                      loading="lazy"/>
                             </div>
                         </sly>
 
                         <!--/* Tile Content */-->
                         <div class="cmp-tileslist__tile-content">
-                            <sly data-sly-test="${tile.tileTitle}">
+                            <sly data-sly-test="${tile.title}">
                                 <h3 class="cmp-tileslist__tile-title">${tile.tileTitle}</h3>
                             </sly>
 
-                            <sly data-sly-test="${tile.tileDesc}">
+                            <sly data-sly-test="${tile.description}">
                                 <div class="cmp-tileslist__tile-desc">${tile.tileDesc @ context='html'}</div>
                             </sly>
 
                             <!--/* Link */-->
-                            <sly data-sly-test="${tile.tileLinkText && tile.tileLinkURL}">
-                                <a href="${tile.tileLinkURL @ extension='html'}"
+                            <sly data-sly-test="${tile.linkText && tile.tileLinkURL}">
+                                <a href="${tile.linkURL @ extension='html'}"
                                    class="cmp-tileslist__tile-link">
-                                    ${tile.tileLinkText}
+                                    ${tile.linkText}
                                 </a>
                             </sly>
                         </div>

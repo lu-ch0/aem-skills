@@ -36,8 +36,8 @@ Most AEM projects fail at component reusability because:
 ### Layer 1: Foundation (Design Tokens)
 
 ```
-/apps/mysite/clientlibs/clientlib-base/
-├── tokens/
+ui.frontend/src/main/webpack/
+├── site/
 │   ├── _colors.scss       # $color-primary, $color-secondary
 │   ├── _typography.scss   # $font-heading, $font-body, scale
 │   ├── _spacing.scss      # $space-xs, $space-sm, $space-md
@@ -190,20 +190,20 @@ public class CardImpl implements Card, Linkable, Imageable {
         jcr:primaryType="nt:unstructured"
         sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
         fieldLabel="Link URL"
-        name="./linkUrl"
+        name="./${{urlName:linkUrl}}"
         rootPath="/content"/>
     <linkTarget
         jcr:primaryType="nt:unstructured"
         sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
         text="Open in new tab"
-        name="./linkTarget"
+        name="./${{targetName:linkTarget}}"
         value="_blank"
         uncheckedValue="_self"/>
     <linkAriaLabel
         jcr:primaryType="nt:unstructured"
         sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
         fieldLabel="Accessibility Label"
-        name="./linkAriaLabel"/>
+        name="./${{ariaLabelName:linkAriaLabel}}"/>
 </linkFields>
 ```
 
@@ -213,8 +213,13 @@ public class CardImpl implements Card, Linkable, Imageable {
 <items jcr:primaryType="nt:unstructured">
     <linkGroup
         jcr:primaryType="nt:unstructured"
-        sling:resourceType="granite/ui/components/coral/foundation/include"
-        path="/apps/mysite/components/_shared/dialogs/link-fields.xml"/>
+        sling:resourceType="acs-commons/granite/ui/components/include"
+        path="/apps/mysite/components/_shared/dialogs/link-fields.xml">
+       <!-- Optional parameters -->
+       <parameters
+               jcr:primaryType="nt:unstructured"
+               ariaLabelName="customAriaLabelName"/>
+    </linkGroup>
 </items>
 ```
 

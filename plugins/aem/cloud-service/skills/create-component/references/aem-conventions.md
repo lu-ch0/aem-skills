@@ -22,7 +22,7 @@ Project configuration is loaded from `.aem-skills-config.yaml` in the **project 
 
 ### Component Files
 ```
-ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/
+ui.apps/src/main/content/jcr_root/apps/[project]/components/content/{component-name}/
 ├── .content.xml                    # Component definition
 ├── {component-name}.html           # HTL template
 ├── _cq_dialog/
@@ -34,8 +34,9 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/
 ```
 core/src/main/java/[package-path]/
 ├── models/
-│   ├── {ComponentName}Model.java   # Main component model
-│   └── {ItemName}.java             # Child model (for multifield)
+│   ├── {component_name}   # component package
+│   │   ├── {ComponentName}Model.java   # Main component model
+│   │   └── {ItemName}.java             # Child model (for multifield)
 ├── filters/
 ├── servlets/
 ├── services/
@@ -48,7 +49,8 @@ core/src/main/java/[package-path]/
 ```
 core/src/test/java/[package-path]/
 ├── models/
-│   └── {ComponentName}ModelTest.java
+│   ├── {component_name}   # component package
+│   │   └── {ComponentName}ModelTest.java
 └── testcontext/                    # (optional)
     └── AppAemContext.java          # Optional shared test context helper
 ```
@@ -59,7 +61,10 @@ ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/
 ├── clientlib-base/                 # Base styles/scripts
 ├── clientlib-site/                 # Site-wide
 ├── clientlib-dependencies/         # Third-party
-└── clientlib-{component-name}-dialog/  # Component dialog clientlib
+├── clientlib-vendors/              # Third-party ui.frontend libraries
+├── clientlib-/           # Component-specific clientlibs compiled from ui.frontend module
+├── clientlib-components/           # Component-specific clientlibs compiled from ui.frontend module
+└── clientlib-authoring/            # Authoring tools
 ```
 
 ---
@@ -72,8 +77,7 @@ ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/
     jcr:primaryType="cq:Component"
     jcr:title="{Component Display Title}"
     jcr:description="{Component Description}"
-    componentGroup="[group]"
-    generatedBy="aem-dev-agent"/>
+    componentGroup="[group]"/>
 ```
 
 ---

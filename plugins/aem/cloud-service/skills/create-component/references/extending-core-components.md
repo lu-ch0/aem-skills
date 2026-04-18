@@ -35,10 +35,10 @@ Not all component extension is the same. The approach depends on whether the par
 
 ### Decision Table
 
-| Parent Component | Dialog Approach | Model Approach |
-|-----------------|-----------------|----------------|
-| Core Component (under `core/wcm/components/`) | Sling Resource Merger (overlay tabs/fields) | `@Self @Via(type = ResourceSuperType.class)` delegation |
-| Project component (under `apps/[project]/components/`) | Direct copy + modify OR Sling Resource Merger | Direct Java `extends ParentModel` |
+| Parent Component | Dialog Approach                                          | Model Approach |
+|-----------------|----------------------------------------------------------|----------------|
+| Core Component (under `core/wcm/components/`) | Sling Resource Merger (overlay tabs/fields)              | `@Self @Via(type = ResourceSuperType.class)` delegation |
+| Project component (under `apps/[project]/components/`) | Direct copy + modify OR Sling Resource Merger (Prefered) | Direct Java `extends ParentModel` |
 
 > **Key rule:** Only use the `@Self @Via(type = ResourceSuperType.class)` delegation pattern when extending Core Components. For project components, use direct Java class extension (`extends`).
 

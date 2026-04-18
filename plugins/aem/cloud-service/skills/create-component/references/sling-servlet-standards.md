@@ -214,7 +214,7 @@ public class ComponentNameServlet extends SlingAllMethodsServlet {
 
 **JavaScript - Fetch pattern:**
 ```javascript
-var url = element.dataset.resourcePath + '.data.json';
+const url = element.dataset.resourcePath + '.data.json';
 fetch(url, { method: 'GET', credentials: 'same-origin' })
     .then(function(response) { return response.json(); })
     .then(function(result) {

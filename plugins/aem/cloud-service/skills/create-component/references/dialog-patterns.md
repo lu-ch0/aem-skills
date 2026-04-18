@@ -37,7 +37,7 @@ Patterns for creating AEM component dialogs following Adobe Experience League be
 
 ### File Location
 ```
-ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/_cq_dialog/.content.xml
+ui.apps/src/main/content/jcr_root/apps/[project]/components/content/{component-name}/_cq_dialog/.content.xml
 ```
 
 ### Basic Dialog Template
@@ -53,15 +53,25 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/_cq
     sling:resourceType="cq/gui/components/authoring/dialog">
     <content
         jcr:primaryType="nt:unstructured"
-        sling:resourceType="granite/ui/components/coral/foundation/fixedcolumns">
+        sling:resourceType="granite/ui/components/coral/foundation/container">
         <items jcr:primaryType="nt:unstructured">
-            <column
-                jcr:primaryType="nt:unstructured"
-                sling:resourceType="granite/ui/components/coral/foundation/container">
+          <tabs jcr:primaryType="nt:unstructured"
+              sling:resourceType="granite/ui/components/coral/foundation/tabs">
+            <items jcr:primaryType="nt:unstructured">
+              <properties jcr:primaryType="nt:unstructured"
+                  jcr:title="Properties"
+                  sling:resourceType="granite/ui/components/coral/foundation/fixedcolumns">
                 <items jcr:primaryType="nt:unstructured">
-                    <!-- Fields go here -->
+                  <column jcr:primaryType="nt:unstructured"
+                          sling:resourceType="granite/ui/components/coral/foundation/container">
+                    <items jcr:primaryType="nt:unstructured">
+                      <!-- Fields go here -->
+                    </items>
+                  </column>
                 </items>
-            </column>
+              </properties>
+            </items>
+          </tabs>
         </items>
     </content>
 </jcr:root>
@@ -69,29 +79,30 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/_cq
 
 ### Multi-Tab Dialog Template
 ```xml
+
 <content
-    jcr:primaryType="nt:unstructured"
-    sling:resourceType="granite/ui/components/coral/foundation/container">
+        jcr:primaryType="nt:unstructured"
+        sling:resourceType="granite/ui/components/coral/foundation/container">
     <items jcr:primaryType="nt:unstructured">
         <tabs
-            jcr:primaryType="nt:unstructured"
-            sling:resourceType="granite/ui/components/coral/foundation/tabs"
-            maximized="{Boolean}true">
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/tabs"
+                maximized="{Boolean}true">
             <items jcr:primaryType="nt:unstructured">
                 <properties
-                    jcr:primaryType="nt:unstructured"
-                    jcr:title="Properties"
-                    sling:resourceType="granite/ui/components/coral/foundation/container"
-                    margin="{Boolean}true">
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Properties"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                        margin="{Boolean}true">
                     <items jcr:primaryType="nt:unstructured">
                         <columns
-                            jcr:primaryType="nt:unstructured"
-                            sling:resourceType="granite/ui/components/coral/foundation/fixedcolumns"
-                            margin="{Boolean}true">
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/fixedcolumns"
+                                margin="{Boolean}true">
                             <items jcr:primaryType="nt:unstructured">
                                 <column
-                                    jcr:primaryType="nt:unstructured"
-                                    sling:resourceType="granite/ui/components/coral/foundation/container">
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container">
                                     <items jcr:primaryType="nt:unstructured">
                                         <!-- Tab 1 Fields -->
                                     </items>
@@ -100,6 +111,28 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/_cq
                         </columns>
                     </items>
                 </properties>
+                <tab2
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Tab 2"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                        margin="{Boolean}true">
+                    <items jcr:primaryType="nt:unstructured">
+                        <columns
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/fixedcolumns"
+                                margin="{Boolean}true">
+                            <items jcr:primaryType="nt:unstructured">
+                                <column
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container">
+                                    <items jcr:primaryType="nt:unstructured">
+                                        <!-- Tab 2 Fields -->
+                                    </items>
+                                </column>
+                            </items>
+                        </columns>
+                    </items>
+                </tab2>
             </items>
         </tabs>
     </items>
@@ -133,6 +166,7 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/_cq
 ```
 
 ### Rich Text Editor
+**Note:** Usually, there is an RTE in shared dialogs.
 ```xml
 <richText
     jcr:primaryType="nt:unstructured"
@@ -266,21 +300,21 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/_cq
                 jcr:primaryType="nt:unstructured"
                 sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
                 fieldLabel="Item Title"
-                name="./itemTitle"/>
+                name="./title"/>
             <itemDescription
                 jcr:primaryType="nt:unstructured"
                 sling:resourceType="granite/ui/components/coral/foundation/form/textarea"
                 fieldLabel="Item Description"
-                name="./itemDescription"/>
+                name="./description"/>
             <itemImage
                 jcr:primaryType="nt:unstructured"
                 sling:resourceType="cq/gui/components/authoring/dialog/fileupload"
                 class="cq-droptarget"
                 fieldLabel="Item Image"
-                fileNameParameter="./itemImage/fileName"
+                fileNameParameter="./image/fileName"
                 fileReferenceParameter="./itemImage/fileReference"
                 mimeTypes="[image/gif,image/jpeg,image/png,image/webp]"
-                name="./itemImage/file"
+                name="./image/file"
                 uploadUrl="${suffix.path}"
                 useHTML5="{Boolean}true"/>
         </items>
@@ -323,9 +357,9 @@ When extending a component via `sling:resourceSuperType`, the dialog is automati
 ## Dialog Clientlib (Custom Validation)
 
 ### When to Create
-Create dialog clientlib when user specifies conditional logic:
+Create dialog clientlib when user specifies conditional logic and not shared clientlib-authoring covers it:
 - "Field B editable only if Field A is non-empty"
-- "Show Field C when checkbox D is checked"
+- "Show Field C when checkbox D is checked""
 
 ### Adding to Dialog
 ```xml
@@ -396,23 +430,23 @@ Create dialog clientlib when user specifies conditional logic:
                                     jcr:primaryType="nt:unstructured"
                                     sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
                                     fieldLabel="Tile Title"
-                                    name="./tileTitle"/>
+                                    name="./title"/>
                                 <tileDesc
                                     jcr:primaryType="nt:unstructured"
                                     sling:resourceType="cq/gui/components/authoring/dialog/richtext"
                                     fieldLabel="Tile Description"
-                                    name="./tileDesc"
+                                    name="./description"
                                     useFixedInlineToolbar="{Boolean}true"/>
                                 <tileLinkText
                                     jcr:primaryType="nt:unstructured"
                                     sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
                                     fieldLabel="Link Text"
-                                    name="./tileLinkText"/>
+                                    name="./linkText"/>
                                 <tileLinkURL
                                     jcr:primaryType="nt:unstructured"
                                     sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
                                     fieldLabel="Link URL"
-                                    name="./tileLinkURL"
+                                    name="./linkURL"
                                     rootPath="/content"/>
                             </items>
                         </field>

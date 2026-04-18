@@ -37,15 +37,17 @@ core/src/main/java/[package-path]/models/{ComponentName}Model.java
 ## Basic Model Template
 
 ```java
-// Include Apache 2.0 license header (see java-standards.md)
 package [package].models;
 
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.models.annotations.DefaultInjectionStrategy;
 import org.apache.sling.models.annotations.Model;
 import org.apache.sling.models.annotations.injectorspecific.ValueMapValue;
+import lombok.Getter;
 
 @Model(adaptables = Resource.class, defaultInjectionStrategy = DefaultInjectionStrategy.OPTIONAL)
+@Exporter(name = ExporterConstants.SLING_MODEL_EXPORTER_NAME, extensions = ExporterConstants.SLING_MODEL_EXTENSION)
+@Getter
 public class ComponentNameModel {
 
     @ValueMapValue
@@ -53,14 +55,6 @@ public class ComponentNameModel {
 
     @ValueMapValue
     private String description;
-
-    public String getTitle() {
-        return title;
-    }
-
-    public String getDescription() {
-        return description;
-    }
 
     public boolean hasContent() {
         return title != null || description != null;
@@ -138,36 +132,15 @@ import org.apache.sling.models.annotations.injectorspecific.ChildResource;
 import org.apache.sling.models.annotations.injectorspecific.ValueMapValue;
 
 @Model(adaptables = Resource.class, defaultInjectionStrategy = DefaultInjectionStrategy.OPTIONAL)
+@Exporter(name = ExporterConstants.SLING_MODEL_EXPORTER_NAME, extensions = ExporterConstants.SLING_MODEL_EXTENSION)
+@Getter
 public class TilesListModel {
 
     @ValueMapValue
     private String listTitle;
 
-    @ChildResource(name = "tiles")
-    private List<Resource> tileResources;
-
+    @ChildResource
     private List<TileItem> tiles;
-
-    @PostConstruct
-    protected void init() {
-        tiles = new ArrayList<>();
-        if (tileResources != null) {
-            for (Resource itemResource : tileResources) {
-                TileItem tile = itemResource.adaptTo(TileItem.class);
-                if (tile != null && tile.hasContent()) {
-                    tiles.add(tile);
-                }
-            }
-        }
-    }
-
-    public String getListTitle() {
-        return listTitle;
-    }
-
-    public List<TileItem> getTiles() {
-        return Collections.unmodifiableList(tiles);
-    }
 
     public boolean hasContent() {
         return listTitle != null || (tiles != null && !tiles.isEmpty());
@@ -194,18 +167,8 @@ import org.apache.sling.api.resource.Resource;
 
 // Inside the model class:
 
+@ChildResource
 private List<String> tags;
-
-@PostConstruct
-private void init() {
-    tags = Optional.ofNullable(resource.getChild("tags"))
-        .map(Resource::getChildren)
-        .map(children -> StreamSupport.stream(children.spliterator(), false)
-            .map(child -> child.getValueMap().get("value", String.class))
-            .filter(Objects::nonNull)
-            .collect(Collectors.toList()))
-        .orElse(Collections.emptyList());
-}
 ```
 
 > **Common shortcut (not recommended):** `@ValueMapValue String[] tags`
@@ -225,48 +188,27 @@ import org.apache.sling.models.annotations.injectorspecific.ChildResource;
 import org.apache.sling.models.annotations.injectorspecific.ValueMapValue;
 
 @Model(adaptables = Resource.class, defaultInjectionStrategy = DefaultInjectionStrategy.OPTIONAL)
+@Exporter(name = ExporterConstants.SLING_MODEL_EXPORTER_NAME, extensions = ExporterConstants.SLING_MODEL_EXTENSION)
+@Getter
 public class TileItem {
 
-    @ChildResource(name = "tileImage")
-    private Resource tileImageResource;
+    @ValueMapValue(name = "image/fileReference")
+    private String imageReference;
 
     @ValueMapValue
-    private String tileTitle;
+    private String title;
 
     @ValueMapValue
-    private String tileDesc;
+    private String description;
 
     @ValueMapValue
-    private String tileLinkText;
+    private String linkText;
 
     @ValueMapValue
-    private String tileLinkURL;
-
-    public String getImageReference() {
-        if (tileImageResource != null) {
-            return tileImageResource.getValueMap().get("fileReference", String.class);
-        }
-        return null;
-    }
-
-    public String getTileTitle() {
-        return tileTitle;
-    }
-
-    public String getTileDesc() {
-        return tileDesc;
-    }
-
-    public String getTileLinkText() {
-        return tileLinkText;
-    }
-
-    public String getTileLinkURL() {
-        return tileLinkURL;
-    }
+    private String linkURL;
 
     public boolean hasContent() {
-        return tileTitle != null;
+        return title != null;
     }
 }
 ```
@@ -293,35 +235,14 @@ public class TileItem {
 
 ---
 
-## Prefer Java Native Over External Dependencies
+## Use Apache Commons Lang3 for boilerplate code
 
-| Need | Java Native Alternative |
-|------|------------------------|
-| String blank check | `s != null && !s.trim().isEmpty()` |
-| String empty check | `s != null && !s.isEmpty()` |
-| Collection empty | `c == null \|\| c.isEmpty()` |
-| Null-safe equals | `Objects.equals(a, b)` |
-
----
-
-## Getter Patterns
-
-```java
-// Simple value
-public String getTitle() {
-    return title;
-}
-
-// List (return unmodifiable)
-public List<TileItem> getTiles() {
-    return Collections.unmodifiableList(tiles);
-}
-
-// Content check (REQUIRED)
-public boolean hasContent() {
-    return title != null || (tiles != null && !tiles.isEmpty());
-}
-```
+| Need | Java Native Alternative | Apache Commons              |
+|------|------------------------|-----------------------------|
+| String blank check | `s != null && !s.trim().isEmpty()` | `StringUtils.isBlank(s)`    |
+| String empty check | `s != null && !s.isEmpty()` | `StringUtils.isEmpty(s)`    |
+| Collection empty | `c == null \|\| c.isEmpty()` | `CollectionUtils.isEmpty(c)` |
+| Null-safe equals | `Objects.equals(a, b)` | `Objects.equals(a, b)` |
 
 ---
 

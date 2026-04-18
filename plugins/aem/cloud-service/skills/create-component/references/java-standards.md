@@ -5,28 +5,6 @@
 > 
 > **Before using these rules**, ensure `aem-conventions.md` is configured for your project.
 
-## License Header
-
-All Java files must include the Apache 2.0 license header:
-
-```java
-/*
- *  Copyright 2015 Adobe Systems Incorporated
- *
- *  Licensed under the Apache License, Version 2.0 (the "License");
- *  you may not use this file except in compliance with the License.
- *  You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- *  Unless required by applicable law or agreed to in writing, software
- *  distributed under the License is distributed on an "AS IS" BASIS,
- *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- *  See the License for the specific language governing permissions and
- *  limitations under the License.
- */
-```
-
 ## Package Structure
 
 ```
@@ -47,6 +25,7 @@ All Java files must include the Apache 2.0 license header:
     adaptables = Resource.class,
     defaultInjectionStrategy = DefaultInjectionStrategy.OPTIONAL
 )
+@Exporter(name = ExporterConstants.SLING_MODEL_EXPORTER_NAME, extensions = ExporterConstants.SLING_MODEL_EXTENSION)
 public class ComponentModel {
     // ...
 }
@@ -85,6 +64,7 @@ private List<Resource> itemResources;
 ```
 
 ### Initialization Pattern
+**Note:** use `@ChildResource` for multifield lists and avoid boilerplate if possible.
 ```java
 private List<ItemModel> items;
 
@@ -103,6 +83,7 @@ protected void init() {
 ```
 
 ### Getter Pattern
+**Note:** Use lombok annotations to avoid boilerplate if possible.
 ```java
 // For simple values
 public String getTitle() {
@@ -144,16 +125,17 @@ public class HeroBannerModel {
 
 ## General Java Rules
 
-1. Use Java 11+ features where appropriate
+1. Use project Java version features where appropriate
 2. Prefer `Optional` over null checks for method returns
 3. Use meaningful variable and method names
 4. Follow single responsibility principle
 5. Keep methods short and focused
 6. Use `final` for fields that shouldn't change
-7. Avoid magic numbers - use constants
+7. Avoid magic numbers and strings - use constants
 8. Handle exceptions appropriately
 9. Use StringBuilder for string concatenation in loops
 10. Prefer composition over inheritance
+11. Use lombok annotations for boilerplate
 
 ## Naming Conventions
 
@@ -175,7 +157,7 @@ Order within a class:
 4. `@PostConstruct` method
 5. Public methods (getters first)
 6. Private/protected methods
-7. Inner classes (if any)
+7. Inner classes (avoid if possible)
 
 
 
