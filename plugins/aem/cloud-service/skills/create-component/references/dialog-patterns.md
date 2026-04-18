@@ -15,7 +15,7 @@ Patterns for creating AEM component dialogs following Adobe Experience League be
   - [Checkbox](#checkbox)
   - [Select/Dropdown](#selectdropdown)
   - [Pathfield](#pathfield)
-  - [File Upload (Image)](#file-upload-image)
+  - [File Upload (Non-Image Document)](#file-upload-non-image-document)
   - [Numberfield](#numberfield)
   - [Datepicker](#datepicker)
 - [Multifield Patterns](#multifield-patterns)
@@ -37,8 +37,10 @@ Patterns for creating AEM component dialogs following Adobe Experience League be
 
 ### File Location
 ```
-ui.apps/src/main/content/jcr_root/apps/[project]/components/content/{component-name}/_cq_dialog/.content.xml
+ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-root}/{component-name}/_cq_dialog/.content.xml
 ```
+
+If `component-root` is empty, use `.../components/{component-name}/_cq_dialog/.content.xml`.
 
 ### Basic Dialog Template
 ```xml
@@ -219,22 +221,24 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/content/{component-n
     rootPath="/content"/>
 ```
 
-### File Upload (Image)
+### File Upload (Non-Image Document)
 ```xml
-<image
+<document
     jcr:primaryType="nt:unstructured"
     sling:resourceType="cq/gui/components/authoring/dialog/fileupload"
     class="cq-droptarget"
-    fieldLabel="Image"
-    fieldDescription="Upload or select an image"
-    fileNameParameter="./image/fileName"
-    fileReferenceParameter="./image/fileReference"
-    mimeTypes="[image/gif,image/jpeg,image/png,image/webp,image/svg+xml]"
-    name="./image/file"
-    title="Upload Image"
+    fieldLabel="Document"
+    fieldDescription="Upload or select a document"
+    fileNameParameter="./document/fileName"
+    fileReferenceParameter="./document/fileReference"
+    mimeTypes="[application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document]"
+    name="./document/file"
+    title="Upload Document"
     uploadUrl="${suffix.path}"
     useHTML5="{Boolean}true"/>
 ```
+
+For image authoring, use embedded Core Image patterns from `references/htl-patterns.md` instead of fileupload-driven image rendering.
 
 ### Numberfield
 ```xml
@@ -308,15 +312,11 @@ ui.apps/src/main/content/jcr_root/apps/[project]/components/content/{component-n
                 name="./description"/>
             <itemImage
                 jcr:primaryType="nt:unstructured"
-                sling:resourceType="cq/gui/components/authoring/dialog/fileupload"
-                class="cq-droptarget"
+                sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
                 fieldLabel="Item Image"
-                fileNameParameter="./image/fileName"
-                fileReferenceParameter="./itemImage/fileReference"
-                mimeTypes="[image/gif,image/jpeg,image/png,image/webp]"
-                name="./image/file"
-                uploadUrl="${suffix.path}"
-                useHTML5="{Boolean}true"/>
+                fieldDescription="Select image from DAM"
+                name="./itemImage"
+                rootPath="/content/dam"/>
         </items>
     </field>
 </list>
@@ -357,16 +357,16 @@ When extending a component via `sling:resourceSuperType`, the dialog is automati
 ## Dialog Clientlib (Custom Validation)
 
 ### When to Create
-Create dialog clientlib when user specifies conditional logic and not shared clientlib-authoring covers it:
+Create a dialog clientlib when the user specifies conditional logic not already covered by shared authoring clientlibs:
 - "Field B editable only if Field A is non-empty"
-- "Show Field C when checkbox D is checked""
+- "Show Field C when checkbox D is checked"
 
 ### Adding to Dialog
 ```xml
 <jcr:root ...
     jcr:title="Component"
     sling:resourceType="cq/gui/components/authoring/dialog"
-    extraClientlibs="[[project].componentname.dialog]">
+    extraClientlibs="[project].componentname.dialog">
 ```
 
 ### Add CSS Classes to Fields

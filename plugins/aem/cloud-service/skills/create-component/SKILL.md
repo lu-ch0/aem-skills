@@ -21,6 +21,12 @@ metadata:
 
 Creates complete AEM components following Adobe best practices.
 
+## Rule Priority
+
+- `REQUIRED`: must be followed to avoid invalid scaffolding.
+- `SHOULD`: strong default for consistency and maintainability.
+- `OPTIONAL`: project-specific preference.
+
 ## Configuration Gate Check — Do This First
 
 > This configuration check needs to happen first because without it, the skill will use incorrect project paths and package names, causing every generated file to be wrong.
@@ -31,7 +37,7 @@ Creates complete AEM components following Adobe best practices.
 
 | Status | Action |
 | --- | --- |
-| File missing or configured: false | Stop and display the error message below. Do not explore the codebase or proceed — the config values are needed for correct file paths and naming. Wait for the user to configure. |
+| File missing or configured: false | Stop generation and display the setup message below. Do not generate files until configured. |
 | configured: true | Read project, package, and group values from the YAML file. Proceed with component creation. |
 
 ### If NOT configured, Display This Message and Stop:
@@ -46,22 +52,39 @@ Open the file and update:
 - project: Your AEM project name (e.g., 'mysite', 'wknd')
 - package: Your Java package (e.g., 'com.mysite.core')
 - group: Your component group (e.g., 'MySite Components')
+- componentRoot (optional): taxonomy segment under /apps/{project}/components
+- runtimeClientlibMode (optional): ui.frontend or ui.apps
+- dialogClientlibMode (optional): component-local or apps-clientlibs
 - configured: true
 
 After updating, ask me to create the component again.
 ```
 
-### Why you should not explore the codebase when unconfigured:
+### Why generation is blocked when unconfigured:
 
-Doing any of the following before configuration is set will lead to incorrect assumptions and wasted effort:
+Doing generation before configuration is set leads to incorrect assumptions and wasted effort:
 
-- Reading any other repository files
-- Listing directories to "understand the project"
-- Checking existing components for patterns
-- Looking at pom.xml, Java files, or folder structures
-- Inferring values from any source
+- Creating component files
+- Creating Java classes with guessed package names
+- Creating dialog/resourceType paths with guessed project names
 
-The config file is the single source of truth for project values — skipping it leads to wrong paths and package names in every generated file.
+The config file is the single source of truth for project values — skipping it leads to wrong paths and package names in generated files.
+
+## Project Profile (after configuration)
+
+`SHOULD`: determine project profile before scaffolding to keep the skill reusable across repos.
+
+Use these profile values:
+
+- `componentRoot` (optional taxonomy under `/apps/[project]/components`, for example `corporate`, `content`, `structure`)
+- `runtimeClientlibMode` (`ui.frontend` or `ui.apps`)
+- `dialogClientlibMode` (`component-local` or `apps-clientlibs`)
+
+If not provided, use defaults:
+
+- `componentRoot`: `content`
+- `runtimeClientlibMode`: `ui.frontend`
+- `dialogClientlibMode`: `component-local`
 
 ## No Hallucination Rule
 
@@ -89,6 +112,7 @@ Only create the exact fields the user specified — adding extra fields creates 
 1. Read `.aem-skills-config.yaml` from the project root
 2. Check that `configured: true`
 3. Read `project`, `package`, and `group` values
+4. Read optional profile values: `componentRoot`, `runtimeClientlibMode`, `dialogClientlibMode`
 
 ### 0.2 Validate — Use Only the Config File
 
@@ -100,7 +124,7 @@ Do not infer project values from the file system, existing components, Java file
 
 ### 0.4 Project State Analysis (after configuration validated)
 
-1. **Check Component Name Uniqueness** - Look in `/apps/[project]/components/`
+1. **Check Component Name Uniqueness** - Look in `/apps/[project]/components/` (including `componentRoot` if configured)
 2. **Check Model Class Conflicts** - Look in `core/src/main/java/[package-path]/models/`
 3. **Analyze Existing Patterns** - Review 1-2 recent components for style reference
 
@@ -194,9 +218,23 @@ When user provides a Figma URL (`figma.com/design/...`, `figma.com/make/...`, or
 - Convert `-` to `:` in the `node-id` query parameter
 - Use `branchKey` as `fileKey` for branch URLs
 
-1. **Call **`get_design_context` via the `plugin-figma-figma` MCP server (see Rule 2):`{ "server": "plugin-figma-figma", "toolName": "get_design_context", "arguments": { "nodeId": "<extracted-node-id>", "fileKey": "<extracted-file-key>", "clientLanguages": "html,css,javascript", "clientFrameworks": "htl" } }`
-2. **Extract design tokens** from the response — colors, fonts, sizes, spacing, layout (see Rules 3-4)
-3. **Use the Figma output** for HTL structure, CSS styling, and JS behavior — **NOT** for dialog fields
+2. **Call `get_design_context` via the `plugin-figma-figma` MCP server** (see Rule 2):
+
+```json
+{
+  "server": "plugin-figma-figma",
+  "toolName": "get_design_context",
+  "arguments": {
+    "nodeId": "<extracted-node-id>",
+    "fileKey": "<extracted-file-key>",
+    "clientLanguages": "html,css,javascript",
+    "clientFrameworks": "htl"
+  }
+}
+```
+
+3. **Extract design tokens** from the response (colors, fonts, sizes, spacing, layout; see Rules 3-4).
+4. **Use the Figma output** for HTL structure, CSS styling, and JS behavior, **not** for dialog fields.
 
 **Precedence when BOTH dialog spec AND Figma URL are provided:**
 
@@ -232,13 +270,15 @@ Create ALL files in this order:
 
 ### 3.1 Component Definition
 
-**Path:** `ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-name}/.content.xml`
+**Path:** `ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-root}/{component-name}/.content.xml`
+
+If `component-root` is empty, use `.../components/{component-name}/.content.xml`.
 
 Load: `references/aem-conventions.md`
 
 ### 3.2 Component Dialog
 
-**Path:** `ui.apps/.../components/{component-name}/_cq_dialog/.content.xml`
+**Path:** `ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-root}/{component-name}/_cq_dialog/.content.xml`
 
 **Load:** `references/dialog-patterns.md`
 
@@ -254,9 +294,11 @@ When a user specifies an image or photo field:
 
 ### 3.3 HTL Template
 
-**Path:** `ui.apps/.../components/{component-name}/{component-name}.html`
+**Path:** `ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-root}/{component-name}/{component-name}.html`
 
-**Load:** `references/htl-patterns.md`**If Figma URL provided, ALSO load:** `references/figma-design-rules.md` (Rules 5, 8) — Convert JSX structure to semantic HTL with BEM classes. Replace static text with Sling Model expressions. Use the Figma screenshot as visual truth for element hierarchy.
+**Load:** `references/htl-patterns.md`
+
+If Figma URL is provided, also load `references/figma-design-rules.md` (Rules 5, 8): convert JSX structure to semantic HTL with BEM classes, replace static text with Sling Model expressions, and use the screenshot as visual truth for element hierarchy.
 
 **i18n check:** If the component has static display text (labels, button text, placeholder strings), use HTL i18n expressions: `${'Label Text' @ i18n}`. Do not handle static text translation in the Sling Model — keep it in HTL where translation is automatic.
 
@@ -295,13 +337,26 @@ public class CustomModel implements ComponentExporter {
 
 ### 3.7 Component Clientlib — Create for Every Component
 
-**Path:** `ui.apps/.../clientlibs/clientlib-{component-name}/`
+`REQUIRED`: choose path based on `runtimeClientlibMode` profile.
 
-**Load:** `references/clientlib-patterns.md`**If Figma URL provided, ALSO load:** `references/figma-design-rules.md` (Rules 6, 7) — Extract exact colors, fonts, sizes, spacing, border-radius from the Figma response. Place all CSS into `css/{component-name}.css` using BEM naming. Create JS in `js/{component-name}.js` only if the design implies interactivity. Verify pixel-perfect fidelity against the Figma screenshot.
+- `ui.frontend` mode (default):
+  - Source path: `ui.frontend/src/main/webpack/components/{component-name}/`
+  - Generated output path: `ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/clientlib-components/{component-name}/`
+- `ui.apps` mode:
+  - Path: `ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/clientlib-{component-name}/`
+
+**Load:** `references/clientlib-patterns.md`
+
+If Figma URL is provided, also load `references/figma-design-rules.md` (Rules 6, 7): extract exact colors/fonts/sizes/spacing/border-radius from Figma, place CSS in the component runtime clientlib with BEM naming, create JS only when interactivity is implied, and verify fidelity against the screenshot.
 
 ### 3.8 Dialog Clientlib - If Conditional Logic
 
-**Path:** `ui.apps/.../clientlibs/clientlib-{component-name}-dialog/`
+`REQUIRED`: choose path based on `dialogClientlibMode` profile.
+
+- `component-local` mode (default):
+  - `ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-root}/{component-name}/clientlibs/dialog/`
+- `apps-clientlibs` mode:
+  - `ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/clientlib-{component-name}-dialog/`
 
 **Load:** `references/clientlib-patterns.md` (Dialog JavaScript Pattern section)
 
@@ -317,7 +372,7 @@ public class CustomModel implements ComponentExporter {
 
 ### 3.11 Dependency Verification — Required for Servlets
 
-**Before completing, verify dependencies in **`core/pom.xml`**:**
+**Before completing, verify dependencies in `core/pom.xml`:**
 
 - Do not hardcode versions — check parent pom.xml for version properties instead, since hardcoded versions drift out of sync and cause build conflicts
 - Most common APIs included in `aem-sdk-api` (GSON, Jackson, Commons)
@@ -329,12 +384,13 @@ public class CustomModel implements ComponentExporter {
 Component '{component-name}' created successfully!
 
 ## Files Created
-- ui.apps/.../components/{component-name}/.content.xml
-- ui.apps/.../components/{component-name}/_cq_dialog/.content.xml
-- ui.apps/.../components/{component-name}/{component-name}.html
+- ui.apps/.../components/{component-root}/{component-name}/.content.xml
+- ui.apps/.../components/{component-root}/{component-name}/_cq_dialog/.content.xml
+- ui.apps/.../components/{component-root}/{component-name}/{component-name}.html
 - core/.../models/{ComponentName}Model.java
 - core/.../models/{ComponentName}ModelTest.java
-- ui.apps/.../clientlibs/clientlib-{component-name}/
+- runtime clientlib path (based on `runtimeClientlibMode`)
+[+ dialog clientlib path if conditional logic]
 [+ servlet files if applicable]
 
 ## Dialog Fields (Exact Match)

@@ -25,7 +25,11 @@ User: Create a tiles-list component with these fields:
 
 **Response:**
 
-> "I will create a dialog with EXACTLY these 2 fields:Title (textfield) -> titleItems (multifield) -> itemsProceeding with creation..."
+> "I will create a dialog with EXACTLY these 2 fields:
+> 1) Title (textfield) -> title
+> 2) Items (multifield) -> items
+> No additional fields will be added.
+> Proceeding with creation..."
 
 ## Example 3: Extending Core Component
 
@@ -35,7 +39,9 @@ User: Create a hero-teaser extending teaser with Video URL (pathfield) and Autop
 
 **Response:**
 
-> "Using Core Component: core/wcm/components/teaser/v2/teaserAdding 2 custom fields while inheriting Teaser dialog."
+> "Using Core Component: core/wcm/components/teaser/v2/teaser.
+> Adding 2 custom fields while inheriting the Teaser dialog.
+> Proceeding with creation..."
 
 ## Example 4: Extending Core Component with Hidden Tabs
 
@@ -46,7 +52,16 @@ User: Create a CTA List component extending List. Hide List Settings and Item Se
 
 **Response:**
 
-> "Extending Core Component: core/wcm/components/list/v4/listDialog Changes:Hiding inherited tabs: listSettings, itemSettings (using sling:hideResource)Adding custom Properties tab with: listTitle, pages multifieldSetting listFrom=static via hidden fieldModel Changes:Using SlingHttpServletRequest as adaptableImplementing delegation to core List model via @Self @Via(type = ResourceSuperType.class)Implementing ComponentExporter interfaceAdding custom listTitle propertyProceeding with creation..."
+> "Extending Core Component: core/wcm/components/list/v4/list.
+> Dialog changes:
+> - Hide inherited tabs: listSettings, itemSettings (using sling:hideResource)
+> - Add custom Properties tab with listTitle and pages multifield
+> - Set listFrom=static via hidden field
+> Model changes:
+> - Use SlingHttpServletRequest as adaptable
+> - Implement delegation via @Self @Via(type = ResourceSuperType.class)
+> - Implement ComponentExporter
+> Proceeding with creation..."
 
 ## Example 5: Overriding Inherited Field Properties
 
@@ -130,7 +145,16 @@ User: Create a highlights component with Section Title (textfield) and Highlight
 
 **Response:**
 
-> "I will create a component with a single-value multifield:Dialog Fields (2 fields):Section Title (textfield) -> sectionTitleHighlights (multifield) -> highlights (single-value, NOT composite)Multifield child: single textfield with name='./highlights', emptyText='Enter highlight'(No composite=true — this is a simple list of strings)Sling Model:@ValueMapValue private String sectionTitle@ValueMapValue private List<String> highlights (simple multifield injects as List<String> directly)Getter returns unmodifiable list via Collections.unmodifiableList()HTL:data-sly-list.highlight='${model.highlights}' to iterate<li>${highlight}</li> for each plain text valueProceeding with creation..."
+> "I will create a component with a single-value multifield.
+> Dialog fields:
+> - Section Title (textfield) -> sectionTitle
+> - Highlights (multifield) -> highlights (single-value, not composite)
+> Sling Model:
+> - @ValueMapValue for sectionTitle
+> - @ValueMapValue(name='highlights')
+> HTL:
+> - data-sly-list.highlight='${model.highlights}'
+> Proceeding with creation..."
 
 ## Example 13: Component with File Upload (Non-Image Document)
 

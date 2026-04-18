@@ -17,8 +17,7 @@ Patterns for creating AEM Sling Models following Adobe best practices.
 - [Component Extension (Delegation Pattern)](#component-extension-delegation-pattern)
   - [Quick Reference](#quick-reference)
   - [Key Points](#key-points)
-- [Prefer Java Native Over External Dependencies](#prefer-java-native-over-external-dependencies)
-- [Getter Patterns](#getter-patterns)
+- [Use Apache Commons Lang3 for boilerplate code](#use-apache-commons-lang3-for-boilerplate-code)
 - [Required Imports](#required-imports)
 - [Naming Conventions](#naming-conventions)
 - [Class Organization Order](#class-organization-order)
@@ -158,7 +157,6 @@ Even when a multifield has no `composite="true"` (i.e., it contains a single fie
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 import javax.annotation.PostConstruct;

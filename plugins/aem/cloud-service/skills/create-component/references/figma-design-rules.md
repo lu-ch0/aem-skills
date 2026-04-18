@@ -11,7 +11,7 @@ AEM component HTML, CSS, and JS files with pixel-perfect visual fidelity.
   - [URL Parsing Rules](#url-parsing-rules)
   - [Example Parsing](#example-parsing)
 - [Rule 2: Invoke the Figma MCP Server](#rule-2-invoke-the-figma-mcp-server)
-  - [Primary Tool: `get_design_context`](#primary-tool-getdesigncontext)
+  - [Primary Tool: get_design_context](#primary-tool-get_design_context)
   - [Required Call Format](#required-call-format)
   - [Parameter Rules](#parameter-rules)
   - [Fallback Tools](#fallback-tools)
@@ -25,7 +25,7 @@ AEM component HTML, CSS, and JS files with pixel-perfect visual fidelity.
   - [Typography Extraction](#typography-extraction)
   - [Font Family Fallback Stacks](#font-family-fallback-stacks)
   - [Spacing Extraction](#spacing-extraction)
-  - [Border & Effects](#border-effects)
+  - [Border and Effects](#border-and-effects)
   - [Layout Extraction](#layout-extraction)
 - [Rule 5: Convert Figma HTML to AEM HTL](#rule-5-convert-figma-html-to-aem-htl)
   - [Conversion Process](#conversion-process)
@@ -54,10 +54,12 @@ AEM component HTML, CSS, and JS files with pixel-perfect visual fidelity.
 
 The Figma design integration requires the **`plugin-figma-figma` MCP server** to be enabled and connected in the IDE.
 
+If your environment uses a different design-context provider, use an equivalent tool that can return: node structure, screenshot, and style tokens. Keep the same conversion rules in this document.
+
 | MCP Server Status | Action |
 |-------------------|--------|
 | **Available** | Proceed with Rules 1–9 below |
-| **NOT available** | Skip Figma integration entirely. Create basic structural CSS using `clientlib-patterns.md` instead. Inform the user: *"Figma design integration requires the `plugin-figma-figma` MCP server to be enabled in your IDE. Please enable it and try again, or provide a mockup image as an alternative."* |
+| **NOT available** | Skip Figma integration entirely. Create basic structural CSS using `clientlib-patterns.md` instead. Inform the user: *"Figma design integration requires a design-context MCP provider (for example `plugin-figma-figma`) to be enabled in your IDE. Please enable it and try again, or provide a mockup image as an alternative."* |
 
 ---
 
@@ -99,7 +101,7 @@ Result: fileKey = "xyz789", nodeId = "" (root)
 
 ## Rule 2: Invoke the Figma MCP Server
 
-### Primary Tool: `get_design_context`
+### Primary Tool: get_design_context
 
 **MCP Server**: `plugin-figma-figma`
 **Tool Name**: `get_design_context`
@@ -263,7 +265,7 @@ CSS defaults to `content-box`, which adds padding **on top of** `width`/`height`
 > **Why this matters:** Without `border-box`, the element above would render as
 > 580px wide (500 + 40 + 40) and 374px tall (278 + 48 + 48) instead of the intended 500×278px.
 
-### Border & Effects
+### Border and Effects
 
 | Figma Token Pattern | CSS Property |
 |---------------------|-------------|
@@ -355,6 +357,10 @@ Use `data-name` attributes from the Figma response to determine the correct HTML
 ### File Location
 
 ```
+runtimeClientlibMode = ui.frontend:
+ui.frontend/src/main/webpack/components/{component-name}/{component-name}.css
+
+runtimeClientlibMode = ui.apps:
 ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/clientlib-{component-name}/css/{component-name}.css
 ```
 
@@ -400,6 +406,10 @@ Create component JavaScript **ONLY** when the Figma design implies interactivity
 ### File Location
 
 ```
+runtimeClientlibMode = ui.frontend:
+ui.frontend/src/main/webpack/components/{component-name}/{component-name}.js
+
+runtimeClientlibMode = ui.apps:
 ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/clientlib-{component-name}/js/{component-name}.js
 ```
 

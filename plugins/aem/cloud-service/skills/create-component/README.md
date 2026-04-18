@@ -28,9 +28,9 @@ Copy the skills folder for your AI assistant to your AEM project root (same leve
 
 ### Configuration
 
-On first use, the skill automatically detects your project settings (`project`, `package`, `group`) from `pom.xml` and existing components, asks you to confirm, and creates `.aem-skills-config.yaml` in your project root. No manual setup required.
+The skill uses `.aem-skills-config.yaml` in your project root as the single source of truth for `project`, `package`, and `group`.
 
-You can also pre-create the config file manually if preferred.
+On first use, if the file is missing or `configured: false`, the assistant asks you to fill it and set `configured: true` before generation.
 
 Example configuration (using WKND project):
 
@@ -40,9 +40,26 @@ configured: true          # Change from false to true
 project: "wknd"           # Your AEM project name (check /apps/{project}/ or pom.xml)
 package: "com.adobe.aem.guides.wknd.core"  # Java base package (check core/pom.xml)
 group: "WKND Components"  # Component group in Touch UI (check existing .content.xml)
+
+# Optional project profile (recommended)
+componentRoot: "content"          # e.g., content, corporate, structure, or empty
+runtimeClientlibMode: "ui.frontend"  # ui.frontend | ui.apps
+dialogClientlibMode: "component-local" # component-local | apps-clientlibs
 ```
 
 This file lives outside the skill directory, so it is never overwritten when you update the skill.
+
+### Project Profile (recommended)
+
+To make this skill reusable across projects with different conventions, define these profile choices up front:
+
+- `componentRoot`: component taxonomy root under `/apps/{project}/components` (for example `corporate`, `content`, or empty)
+- `runtimeClientlibMode`:
+  - `ui.frontend` (recommended): runtime CSS/JS authored in `ui.frontend/src/main/webpack/components/{component-name}/` and published to `ui.apps/.../clientlibs` by the frontend build
+  - `ui.apps`: runtime CSS/JS authored directly under `ui.apps/.../clientlibs/clientlib-{component-name}`
+- `dialogClientlibMode`: where dialog-only authoring JS/CSS lives (commonly component-local under `components/.../clientlibs/dialog`)
+
+If omitted, the skill defaults to common archetype behavior: runtime in `ui.frontend`, dialog clientlib in `ui.apps` component path.
 
 ### Usage
 
@@ -54,7 +71,7 @@ Create an AEM component called "Hero Banner"
 Dialog specification:
 Title (title) - Textfield, mandatory
 Subtitle (subtitle) - Textfield
-Background Image (backgroundImage) - Fileupload
+Background Image (backgroundImage) - Image
 CTA Text (ctaText) - Textfield
 CTA Link (ctaLink) - Pathfield
 ```
@@ -80,6 +97,6 @@ See `references/examples.md` inside the skill folder for more examples.
 
 | Issue | Solution |
 |-------|----------|
-| "Project configuration required" | The skill should auto-detect settings on first use. If it doesn't, create `.aem-skills-config.yaml` in your project root with `configured: true` and your project values |
+| "Project configuration required" | Create or update `.aem-skills-config.yaml` in your project root with `configured: true` and valid `project`, `package`, and `group` values |
 | Skill not recognized by AI assistant | Verify skill files exist at the correct path for your IDE (e.g., `.claude/skills/create-component/SKILL.md`) |
 | AI generates wrong paths or package names | Check values in `.aem-skills-config.yaml` match your actual project structure |

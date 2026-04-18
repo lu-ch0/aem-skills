@@ -16,19 +16,35 @@ Project configuration is loaded from `.aem-skills-config.yaml` in the **project 
 > 5. **ONLY USE VALUES FROM `.aem-skills-config.yaml`** after `configured: true`
 > 6. **VIOLATION = IMMEDIATE FAILURE** - Any inference attempt is a rule violation
 
+## Rule Priority
+
+- `REQUIRED`: mandatory for valid generation.
+- `SHOULD`: strong default unless project conventions differ.
+- `OPTIONAL`: project-specific pattern.
+
+## Project Profile Inputs
+
+Use these profile values after configuration:
+
+- `componentRoot`: optional taxonomy under `/apps/[project]/components` (example: `corporate`, `content`, `structure`)
+- `runtimeClientlibMode`: `ui.frontend` or `ui.apps`
+- `dialogClientlibMode`: `component-local` or `apps-clientlibs`
+
 ---
 
 ## File Structure
 
 ### Component Files
 ```
-ui.apps/src/main/content/jcr_root/apps/[project]/components/content/{component-name}/
+ui.apps/src/main/content/jcr_root/apps/[project]/components/{component-root}/{component-name}/
 ├── .content.xml                    # Component definition
 ├── {component-name}.html           # HTL template
 ├── _cq_dialog/
 │   └── .content.xml                # Component dialog
 └── _cq_editConfig.xml              # Edit configuration (optional)
 ```
+
+> If `component-root` is empty, use `.../components/{component-name}/`.
 
 ### Sling Models
 ```
@@ -62,10 +78,19 @@ ui.apps/src/main/content/jcr_root/apps/[project]/clientlibs/
 ├── clientlib-site/                 # Site-wide
 ├── clientlib-dependencies/         # Third-party
 ├── clientlib-vendors/              # Third-party ui.frontend libraries
-├── clientlib-/           # Component-specific clientlibs compiled from ui.frontend module
 ├── clientlib-components/           # Component-specific clientlibs compiled from ui.frontend module
 └── clientlib-authoring/            # Authoring tools
 ```
+
+Runtime clientlib location depends on `runtimeClientlibMode`:
+
+- `ui.frontend` (default): source in `ui.frontend/src/main/webpack/components/{component-name}/`, generated into `ui.apps/.../clientlibs/clientlib-components/{component-name}/`
+- `ui.apps`: source directly in `ui.apps/.../clientlibs/clientlib-{component-name}/`
+
+Dialog clientlib location depends on `dialogClientlibMode`:
+
+- `component-local` (default): `ui.apps/.../components/{component-root}/{component-name}/clientlibs/dialog/`
+- `apps-clientlibs`: `ui.apps/.../clientlibs/clientlib-{component-name}-dialog/`
 
 ---
 
@@ -197,6 +222,7 @@ All other rules files use these placeholders. The AI will substitute your config
 | `[package]` | Your Java package | Model imports, package declarations |
 | `[group]` | Your component group | Component definitions |
 | `[package-path]` | Package as path | Directory structures |
+| `[component-root]` | Component taxonomy segment | Component paths |
 
 
 
