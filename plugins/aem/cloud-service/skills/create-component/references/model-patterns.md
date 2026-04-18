@@ -167,7 +167,7 @@ import org.apache.sling.api.resource.Resource;
 
 // Inside the model class:
 
-@ChildResource
+@ValueMapValue
 private List<String> tags;
 ```
 

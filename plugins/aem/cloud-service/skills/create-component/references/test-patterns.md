@@ -1,345 +1,277 @@
-# Testing Patterns for AEM Components
+# Testing Patterns for AEM Unit Tests
 
-Patterns for creating unit tests using wcm.io AEM Mocks with JUnit 5.
+Reusable patterns for AEM unit tests with wcm.io AEM Mocks, JUnit 5, and Mockito.
 
-## Table of Contents
+These guidelines are extracted from real test suites and generalized so they can be reused across projects.
 
-- [Critical Rules](#critical-rules)
-  - [Rule 1: NEVER Mock Resource.adaptTo()](#rule-1-never-mock-resourceadaptto)
-  - [Rule 2: Register All Sling Models](#rule-2-register-all-sling-models)
-  - [Rule 3: Use Real Resources, Not Mocks](#rule-3-use-real-resources-not-mocks)
-- [Test Class Structure](#test-class-structure)
-- [Test Naming Convention](#test-naming-convention)
-- [Required Test Scenarios](#required-test-scenarios)
-  - [For Every Component Model](#for-every-component-model)
-  - [For Multifield Components](#for-multifield-components)
-  - [For Components with Images](#for-components-with-images)
-- [Creating Test Resources](#creating-test-resources)
-  - [Simple Properties](#simple-properties)
-  - [Nested Resources (Multifield)](#nested-resources-multifield)
-  - [Image Child Resource](#image-child-resource)
-- [Assertions](#assertions)
-- [Code Coverage Goals](#code-coverage-goals)
-  - [Coverage Strategy](#coverage-strategy)
-- [Common Mistakes to Avoid](#common-mistakes-to-avoid)
-- [Quick Checklist](#quick-checklist)
+## Core Principles
 
----
-
-## Critical Rules
-
-### Rule 1: NEVER Mock Resource.adaptTo()
-`Resource.adaptTo()` is a **final method** and cannot be mocked.
+### 1) Never mock `adaptTo()`
+`Resource.adaptTo()` and request adaptation must be exercised with real mock resources from `AemContext`.
 
 ```java
-// WRONG - Will fail
-Resource resource = mock(Resource.class);
-when(resource.adaptTo(MyModel.class)).thenReturn(mockModel); // FAILS!
+// Wrong
+when(resource.adaptTo(MyModel.class)).thenReturn(mockModel);
 
-// CORRECT - Use AemContext
-Resource resource = context.create().resource("/content/test", "title", "Test");
-MyModel model = resource.adaptTo(MyModel.class);
+// Correct
+context.addModelsForClasses(MyModel.class);
+context.create().resource("/content/test/component", "title", "Hello");
+context.currentResource("/content/test/component");
+MyModel model = context.request().adaptTo(MyModel.class);
 ```
 
-### Rule 2: Register All Sling Models
+### 2) Register every model used directly or indirectly
+If a model adapts nested models, register all of them.
+
 ```java
-@BeforeEach
-void setUp() {
-    context.addModelsForClasses(ParentModel.class, ChildItemModel.class);
-}
+context.addModelsForClasses(ParentModel.class, ChildModel.class, ImageModel.class);
 ```
 
-### Rule 3: Use Real Resources, Not Mocks
-```java
-// CORRECT
-Resource parent = context.create().resource("/content/test", "title", "My Title");
-context.create().resource("/content/test/items/item0", "itemTitle", "Item 1");
-ParentModel model = parent.adaptTo(ParentModel.class);
+### 3) Use real repository structures
+Prefer fixture JSON + `context.create().resource(...)` for edge cases.
+Avoid deep stubbing of Sling APIs.
 
-// WRONG - Too complex, error-prone
-Resource parent = mock(Resource.class);
-when(parent.getValueMap()).thenReturn(...);
-```
+## Setup Patterns
 
----
-
-## Test Class Structure
+### Pattern A: Standard context
 
 ```java
-package [package].models;
-
-import static org.junit.jupiter.api.Assertions.*;
-
-import org.apache.sling.api.resource.Resource;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
-import com.day.cq.wcm.api.Page;
-import io.wcm.testing.mock.aem.junit5.AemContext;
-import io.wcm.testing.mock.aem.junit5.AemContextExtension;
-
-// NOTE: Projects MAY have a custom `AppAemContext` helper class that pre-registers
-// common services or content. Using `new AemContext()` directly works universally
-// with just the wcm.io AEM Mocks dependency.
-
 @ExtendWith(AemContextExtension.class)
-class ComponentNameModelTest {
+class ExampleModelTest {
 
     private final AemContext context = new AemContext();
 
-    private Page page;
-    private Resource componentResource;
-
     @BeforeEach
     void setUp() {
-        context.addModelsForClasses(ComponentNameModel.class);
-        page = context.create().page("/content/[project]/test-page");
-    }
-
-    @Test
-    void testWithCompleteData() {
-        // Arrange
-        componentResource = context.create().resource(page, "component",
-            "sling:resourceType", "[project]/components/component-name",
-            "title", "Test Title",
-            "description", "Test Description");
-
-        // Act
-        ComponentNameModel model = componentResource.adaptTo(ComponentNameModel.class);
-
-        // Assert
-        assertNotNull(model);
-        assertEquals("Test Title", model.getTitle());
-        assertEquals("Test Description", model.getDescription());
-        assertTrue(model.hasContent());
-    }
-
-    @Test
-    void testWhenEmpty() {
-        componentResource = context.create().resource(page, "component",
-            "sling:resourceType", "[project]/components/component-name");
-
-        ComponentNameModel model = componentResource.adaptTo(ComponentNameModel.class);
-
-        assertNotNull(model);
-        assertNull(model.getTitle());
-        assertFalse(model.hasContent());
+        context.addModelsForClasses(ExampleModel.class);
     }
 }
 ```
 
----
+### Pattern B: Project context helper (recommended when available)
 
-## Test Naming Convention
+Many projects expose a helper such as `AppAemContext.newAemContext()` with plugins/services preconfigured.
 
 ```java
-void testMethodName_Scenario() { }
-
-// Examples:
-void testGetTitle_WithValidTitle() { }
-void testGetTitle_WhenTitleIsNull() { }
-void testHasContent_WithCompleteData() { }
-void testHasContent_WhenEmpty() { }
-void testGetItems_WithMultipleItems() { }
-void testGetItems_WhenNoItems() { }
+private final AemContext context = AppAemContext.newAemContext();
 ```
 
----
+Use this helper if it exists; otherwise `new AemContext()` is fully valid.
 
-## Required Test Scenarios
-
-### For Every Component Model
+### Pattern C: AEM + Mockito together
 
 ```java
-@Test
-void testWithCompleteData() {
-    // All properties populated
-    // Assert all getters return expected values
-    // Assert hasContent() returns true
-}
-
-@Test
-void testWhenEmpty() {
-    // No properties
-    // Assert getters return null/empty
-    // Assert hasContent() returns false
-}
-
-@Test
-void testWithPartialData() {
-    // Some properties
-    // Assert populated properties return values
-    // Assert unpopulated return null
+@ExtendWith({AemContextExtension.class, MockitoExtension.class})
+class ExampleServletTest {
+    // AemContext + @Mock dependencies
 }
 ```
 
-### For Multifield Components
+## Resource Fixture Strategy
+
+### 1) Base content from JSON
+Use `context.load().json(...)` for realistic trees and stable regression tests.
 
 ```java
-@Test
-void testWithMultipleItems() {
-    Resource parent = context.create().resource("/content/test", "listTitle", "List");
-    context.create().resource("/content/test/items/item0", "itemTitle", "Item 1");
-    context.create().resource("/content/test/items/item1", "itemTitle", "Item 2");
+context.load().json("/com/acme/core/models/example-context.json", "/content");
+```
 
-    ParentModel model = parent.adaptTo(ParentModel.class);
+#### Example fixture file (generic)
+
+```json
+{
+  "site": {
+    "jcr:primaryType": "cq:Page",
+    "jcr:content": {
+      "jcr:primaryType": "cq:PageContent",
+      "root": {
+        "jcr:primaryType": "nt:unstructured",
+        "my-component": {
+          "sling:resourceType": "acme/components/content/my-component",
+          "title": "Fixture Title",
+          "description": "Fixture Description",
+          "items": {
+            "item0": {
+              "title": "Item 1"
+            },
+            "item1": {
+              "title": "Item 2"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example usage:
+
+```java
+context.load().json("/com/acme/core/models/example-context.json", "/content");
+context.currentResource("/content/site/jcr:content/root/my-component");
+```
+
+### 2) Programmatic resources for edge branches
+Use `context.create().resource(...)` when a branch requires precise properties/binary nodes.
+
+```java
+context.create().resource("/content/dam/acme/doc.pdf/jcr:content/renditions/original/jcr:content",
+    "jcr:mimeType", "application/pdf",
+    "jcr:data", new ByteArrayInputStream("pdf".getBytes()));
+```
+
+### 3) Keep paths aligned with dialog structure
+If dialog writes `items/item0`, tests must create `items/item0` too.
+
+## Patterns by Test Type
+
+### Sling Model (resource-based)
+
+```java
+@BeforeEach
+void setUp() {
+    context.addModelsForClasses(MyModel.class);
+    context.load().json("/com/acme/core/models/my-model-context.json", "/content");
+}
+
+@Test
+void getTitle_whenConfigured_returnsValue() {
+    context.currentResource("/content/site/en/jcr:content/root/my-component");
+    MyModel model = context.currentResource().adaptTo(MyModel.class);
 
     assertNotNull(model);
-    assertEquals(2, model.getItems().size());
-    assertEquals("Item 1", model.getItems().get(0).getItemTitle());
+    assertEquals("Expected", model.getTitle());
+}
+```
+
+### Sling Model (request-based)
+
+Use request adaptation when model reads request attributes, query params, selectors, or current page.
+
+```java
+@BeforeEach
+void setUp() {
+    context.addModelsForClasses(SearchModel.class);
+    context.load().json("/com/acme/core/models/search-context.json", "/content");
 }
 
 @Test
-void testWithSingleItem() {
-    Resource parent = context.create().resource("/content/test");
-    context.create().resource("/content/test/items/item0", "itemTitle", "Only Item");
+void getQuery_whenProvidedInQueryString_readsValue() {
+    context.currentPage("/content/site/en");
+    context.currentResource("/content/site/en/jcr:content/root/search");
+    context.request().setQueryString("query=hello&type=NEWS");
 
-    ParentModel model = parent.adaptTo(ParentModel.class);
+    SearchModel model = context.request().adaptTo(SearchModel.class);
 
-    assertEquals(1, model.getItems().size());
+    assertNotNull(model);
+    assertEquals("hello", model.getQuery());
+}
+```
+
+### Sling Model with child resources from request
+
+If model uses ACS Commons `@ChildResourceFromRequest`, register its injector services in test setup.
+
+```java
+context.registerInjectActivateService(new ChildResourceFromRequestInjector());
+context.registerInjectActivateService(new ChildResourceFromRequestAnnotationProcessorFactory());
+```
+
+### Servlet
+
+```java
+@BeforeEach
+void setUp() {
+    context.load().json("/com/acme/core/servlets/form-context.json", "/content/test");
+    context.registerService(MyDependency.class, myDependencyMock);
+    servlet = context.registerInjectActivateService(new MyServlet());
 }
 
 @Test
-void testWithNoItems() {
-    Resource parent = context.create().resource("/content/test");
+void doPost_whenValidRequest_returns200() throws Exception {
+    when(myDependencyMock.execute(any())).thenReturn("ok");
+    context.currentResource("/content/test/form");
+    context.request().setParameterMap(Map.of("name", "Jane"));
 
-    ParentModel model = parent.adaptTo(ParentModel.class);
+    servlet.doPost(context.request(), context.response());
 
-    assertNotNull(model.getItems());
-    assertTrue(model.getItems().isEmpty());
+    assertEquals(200, context.response().getStatus());
 }
 ```
 
-### For Components with Images
+Minimum servlet coverage:
+- Happy path
+- Validation/business failure path
+- Dependency exception path
+- Null/invalid input path (if guarded in code)
+
+### OSGi Service
+
+Use one of two strategies depending on service dependencies:
+
+1. Pure unit test with Mockito only (fastest for adapter/mapper logic).
+2. `AemContext`-based test when service needs repository/config/runtime wiring.
 
 ```java
-@Test
-void testImageWithReference() {
-    componentResource = context.create().resource(page, "component");
-    context.create().resource(componentResource, "image",
-        "fileReference", "/content/dam/[project]/image.jpg");
+@ExtendWith(MockitoExtension.class)
+class MyServiceImplTest {
 
-    ComponentModel model = componentResource.adaptTo(ComponentModel.class);
+    @InjectMocks
+    private MyServiceImpl service;
 
-    assertEquals("/content/dam/[project]/image.jpg", model.getImageReference());
+    @Mock
+    private ResourceResolverFactory resolverFactory;
 }
-
-@Test
-void testImageWithoutReference() {
-    componentResource = context.create().resource(page, "component");
-
-    ComponentModel model = componentResource.adaptTo(ComponentModel.class);
-
-    assertNull(model.getImageReference());
-}
 ```
 
----
+## Scenario Matrix (Generic)
 
-## Creating Test Resources
+Apply this matrix to every new model/service/servlet:
 
-### Simple Properties
-```java
-Resource resource = context.create().resource(page, "component",
-    "sling:resourceType", "[project]/components/example",
-    "title", "Test Title",
-    "description", "Test Description");
-```
+| Scenario type | Minimum checks |
+|---|---|
+| Complete data | All key getters/outputs populated |
+| Missing optional data | Defaults, nulls, empty collections |
+| Missing required data | Exception or error response |
+| Boundary values | Empty string, one item, multiple items |
+| Invalid input | Validation/rejection branch |
+| Integration seams | Service call made, fallback branch works |
 
-### Nested Resources (Multifield)
-```java
-Resource component = context.create().resource(page, "component",
-    "sling:resourceType", "[project]/components/example",
-    "listTitle", "My List");
+## Naming Convention
 
-context.create().resource(component, "items/item0",
-    "title", "Item 1 Title",
-    "description", "Item 1 Description");
-
-context.create().resource(component, "items/item1",
-    "title", "Item 2 Title");
-```
-
-### Image Child Resource
-```java
-context.create().resource(itemResource, "tileImage",
-    "fileReference", "/content/dam/[project]/image.jpg",
-    "fileName", "image.jpg");
-```
-
----
-
-## Assertions
+Pick one style and keep it consistent in the module:
 
 ```java
-// Null checks
-assertNotNull(model);
-assertNull(model.getOptionalField());
-
-// Equality
-assertEquals("expected", model.getActualValue());
-assertEquals(3, model.getItems().size());
-
-// Boolean
-assertTrue(model.hasContent());
-assertFalse(model.isEmpty());
-
-// Collections
-assertNotNull(model.getItems());
-assertTrue(model.getItems().isEmpty());
+method_whenCondition_expectedResult
+// or
+testMethodWithScenario
 ```
 
----
+Examples:
 
-## Code Coverage Goals
-
-- Minimum 80% line coverage
-- 100% coverage for public methods
-- Cover all branches (if/else)
-
-### Coverage Strategy
-
-| Code Pattern | Tests Needed |
-|--------------|--------------|
-| Simple getter | 2 (with value, null) |
-| Conditional (if/else) | 2+ (each branch) |
-| Multifield init | 4 (null, empty, single, multiple) |
-| Ternary operator | 2 (true, false) |
-
----
+```java
+getItems_whenNoChildren_returnsEmptyList
+doPost_whenRecaptchaInvalid_returns403
+testGetTitleWithFallback
+```
 
 ## Common Mistakes to Avoid
 
-### Wrong: Mocking adaptTo()
-```java
-when(resource.adaptTo(MyModel.class)).thenReturn(mockModel); // FAILS!
-```
-
-### Wrong: Not Registering Models
-```java
-// Returns null without registration
-MyModel model = resource.adaptTo(MyModel.class);
-```
-**Fix:** `context.addModelsForClasses(MyModel.class)`
-
-### Wrong: Incorrect Multifield Path
-```java
-context.create().resource("/content/test/item0"); // Won't be found
-```
-**Fix:** Match dialog structure:
-```java
-context.create().resource("/content/test/items/item0");
-```
-
----
+1. Not registering models before adaptation.
+2. Mocking `Resource` trees instead of creating resources in context.
+3. Using fixture paths that do not match real dialog persistence.
+4. Asserting only status code and skipping response payload checks in servlet tests.
+5. Forgetting to set `currentResource` (or `currentPage`) before request-based adaptation.
+6. Forgetting custom injector/service registration used by the target class.
 
 ## Quick Checklist
 
-Before submitting tests:
-- [ ] All models registered in `@BeforeEach`
-- [ ] Using `context.create().resource()` (not mocks)
-- [ ] Multifield paths match dialog structure
-- [ ] Tests cover: complete, empty, partial data
-- [ ] Tests cover: multiple, single, zero items
-- [ ] `hasContent()` tested for true and false
+Before merging tests:
+
+- [ ] `@ExtendWith` includes the needed extensions (`AemContextExtension`, `MockitoExtension`).
+- [ ] Models are registered in setup.
+- [ ] Content fixtures combine JSON baseline + programmatic edge-case resources when needed.
+- [ ] All main branches are tested: success, empty/missing, invalid/error.
+- [ ] Request-based models set required request state (resource/page/query/attributes).
+- [ ] Servlets/services verify both output and behavior under exceptions/fallbacks.
